@@ -14,7 +14,7 @@
   html, body { height:100%; margin:0; }
   body { font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif; color:var(--ink); background:var(--bg);
          display:flex; flex-direction:column; min-height:100%; height:auto; }
-  header { display:flex; align-items:center; gap:12px; padding:10px 20px; background:#fff; border-bottom:1px solid var(--line); }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 20px; background:#fff; border-bottom:1px solid var(--line); }
   .logo { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; text-decoration:none; color:var(--ink); }
   .logo i { width:30px; height:30px; border-radius:8px; background:var(--brand); display:grid; place-items:center;
             color:#fff; font-style:normal; font-size:15px; }
@@ -59,6 +59,7 @@
 <header>
   <a class="logo" href="{{ lp }}/"><i>▦</i>{{ site_name }} <small>{% translate "календар подій" %}</small></a>
   <nav class="top">
+    {% block nav %}<a href="{{ lp }}/map/">{% translate "Мапа" %}</a>{% endblock %}
     <div class="langs" aria-label="{% translate "Мова" %}">{% for l in lang_switch %}<a href="{{ l.url }}" hreflang="{{ l.code }}" lang="{{ l.code }}"{% if l.active %} aria-current="true"{% endif %}>{{ l.label }}</a>{% endfor %}</div>
     {% if user.is_authenticated %}<a href="{{ lp }}/cabinet/">{% translate "Кабінет" %}</a>{% else %}<a href="{{ lp }}/cabinet/login/">{% translate "Увійти" %}</a>{% endif %}
   </nav>

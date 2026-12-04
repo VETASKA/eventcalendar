@@ -1018,5 +1018,65 @@
  "Якщо це були не ви — просто проігноруйте лист.": {
   "en": "If this wasn't you, just ignore this email.",
   "pl": "Jeśli to nie Ty — po prostu zignoruj tę wiadomość."
+ },
+ "Мапа": {
+  "en": "Map",
+  "pl": "Mapa"
+ },
+ "Календар": {
+  "en": "Calendar",
+  "pl": "Kalendarz"
+ },
+ "Мапа подій": {
+  "en": "Events map",
+  "pl": "Mapa wydarzeń"
+ },
+ "Події на мапі України: оберіть місто, щоб побачити найближчі події.": {
+  "en": "Events on the map of Ukraine: pick a city to see what is coming up.",
+  "pl": "Wydarzenia na mapie Ukrainy: wybierz miasto, aby zobaczyć najbliższe wydarzenia."
+ },
+ "Період": {
+  "en": "Period",
+  "pl": "Okres"
+ },
+ "7 днів": {
+  "en": "7 days",
+  "pl": "7 dni"
+ },
+ "30 днів": {
+  "en": "30 days",
+  "pl": "30 dni"
+ },
+ "3 місяці": {
+  "en": "3 months",
+  "pl": "3 miesiące"
+ },
+ "Для роботи мапи потрібен JavaScript.": {
+  "en": "The map needs JavaScript.",
+  "pl": "Mapa wymaga JavaScriptu."
+ },
+ "За цей період подій на мапі поки немає.": {
+  "en": "No events on the map for this period yet.",
+  "pl": "W tym okresie nie ma jeszcze wydarzeń na mapie."
+ },
+ "Не вдалося завантажити мапу.": {
+  "en": "Could not load the map.",
+  "pl": "Nie udało się załadować mapy."
+ },
+ "Спробувати ще раз": {
+  "en": "Try again",
+  "pl": "Spróbuj ponownie"
+ },
+ "Усі події міста в календарі": {
+  "en": "All events in this city in the calendar",
+  "pl": "Wszystkie wydarzenia w tym mieście w kalendarzu"
+ },
+ "Онлайн-події": {
+  "en": "Online events",
+  "pl": "Wydarzenia online"
+ },
+ "немає на мапі": {
+  "en": "not on the map",
+  "pl": "brak na mapie"
  }
 }

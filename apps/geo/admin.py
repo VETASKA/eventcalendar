@@ -12,11 +12,15 @@ class AliasInline(TabularInline):
 
 @admin.register(City)
 class CityAdmin(ModelAdmin):
-    list_display = ("name", "region", "kind", "importance", "is_active")
+    list_display = ("name", "region", "kind", "importance", "on_map", "is_active")
     list_filter = ("country", "kind", "is_active")
     search_fields = ("name", "aliases__alias", "official_code")
     raw_id_fields = ("region", "hromada")
     inlines = [AliasInline]
+
+    @admin.display(description="на карте", boolean=True)
+    def on_map(self, obj):
+        return obj.lat is not None and obj.lon is not None
 
 
 @admin.register(Region)
