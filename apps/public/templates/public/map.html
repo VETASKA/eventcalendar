@@ -1,0 +1,232 @@
+{% extends "public/base.html" %}{% load static i18n %}
+{% block title %}{% translate "Мапа подій" %} — {{ site_name }}{% endblock %}
+{% block meta %}<meta name="description" content="{% translate "Події на мапі України: оберіть місто, щоб побачити найближчі події." %}">
+<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ lp }}/map/">
+<link rel="stylesheet" href="{% static 'vendor/leaflet-1.9.4/leaflet.css' %}">{% endblock %}
+{% block nav %}<a href="{{ lp }}/">{% translate "Календар" %}</a>{% endblock %}
+{% block css %}
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:0 0 12px; }
+  .bar h1 { font-size:20px; margin:0 8px 0 0; }
+  .chips { display:flex; gap:4px; background:#f1f0f5; padding:4px; border-radius:12px; }
+  .chips button { border:0; background:none; padding:7px 14px; border-radius:9px; font:inherit; font-weight:600;
+                  color:var(--muted); cursor:pointer; white-space:nowrap; }
+  .chips button[aria-pressed=true] { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(31,27,46,.12); }
+  .bar select { padding:9px 12px; border:1px solid var(--line); border-radius:11px; font:inherit; background:#fff;
+                color:var(--ink); max-width:100%; }
+  .chips button:focus-visible, .bar select:focus-visible, .side button:focus-visible, .side a:focus-visible {
+    outline:2px solid var(--brand); outline-offset:1px; }
+  .wrap { flex:1; display:grid; grid-template-columns:minmax(0, 1fr) 340px; gap:12px; min-height:520px; }
+  #map { height:calc(100vh - 150px); min-height:520px; border:1px solid var(--line); border-radius:14px; background:#eef0f4;
+         z-index:0; }
+  .side { height:calc(100vh - 150px); min-height:520px; background:#fff; border:1px solid var(--line); border-radius:14px;
+          display:flex; flex-direction:column; overflow:hidden; }
+  .side-head { padding:12px 16px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:8px; }
+  .side-head h2 { font-size:16px; margin:0; flex:1; }
+  .side-head small { color:var(--muted); white-space:nowrap; }
+  .side-body { overflow:auto; padding:6px; flex:1; }
+  .side-body p { margin:10px; color:var(--muted); font-size:14px; }
+  .row { display:flex; width:100%; align-items:center; gap:10px; padding:9px 10px; border:0; border-radius:9px;
+         background:none; font:inherit; color:var(--ink); text-align:left; text-decoration:none; cursor:pointer; }
+  .row:hover { background:var(--brand-soft); }
+  .row span { flex:1; font-weight:600; }
+  .row small { color:var(--muted); white-space:nowrap; }
+  .row.off span::after { content:" ·"; color:var(--muted); font-weight:400; }
+  .ev { display:block; padding:9px 10px; border-radius:9px; text-decoration:none; color:var(--ink); }
+  .ev:hover { background:var(--brand-soft); }
+  .ev b { display:block; font-weight:600; font-size:14.5px; line-height:1.3; }
+  .ev small { color:var(--muted); font-size:13px; }
+  .back { border:0; background:none; font:inherit; color:var(--brand); cursor:pointer; padding:0; font-weight:600; }
+  .all-link { display:block; margin:8px 10px 10px; padding:9px 12px; border:1px solid var(--brand); border-radius:10px;
+              color:var(--brand); text-align:center; text-decoration:none; font-weight:600; }
+  .all-link:hover { background:var(--brand-soft); }
+  .retry { margin:0 10px; padding:8px 14px; border:1px solid var(--line); border-radius:9px; background:#fff; font:inherit;
+           cursor:pointer; }
+  /* a city bubble: name + number of events, with a pointer to the city */
+  .pin-wrap { background:none; border:0; }
+  .pin { position:absolute; left:0; top:0; transform:translate(-50%, calc(-100% - 8px)); background:#1f1b2e; color:#fff;
+         border-radius:11px; padding:7px 12px 8px; text-align:center; white-space:nowrap; cursor:pointer;
+         box-shadow:0 6px 16px rgba(31,27,46,.28); font:600 13.5px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+         transition:transform .12s ease, background .12s ease; }
+  .pin::after { content:""; position:absolute; left:50%; bottom:-6px; width:12px; height:12px; background:inherit;
+                transform:translateX(-50%) rotate(45deg); border-radius:2px; }
+  .pin small { display:block; font-weight:500; font-size:12px; color:#d6d1e6; }
+  .pin small b { color:#c4a6ff; font-weight:700; }
+  .pin:hover, .pin-wrap:focus-visible .pin, .pin.on { background:var(--brand); transform:translate(-50%, calc(-100% - 8px)) scale(1.06); }
+  .pin:hover small, .pin.on small, .pin:hover small b, .pin.on small b,
+  .pin-wrap:focus-visible .pin small, .pin-wrap:focus-visible .pin small b { color:#fff; }
+  .pin-wrap:focus-visible { outline:none; }
+  .leaflet-container { font:inherit; }
+  @media (prefers-reduced-motion: reduce) { .pin { transition:none; } }
+  @media (max-width: 860px) {
+    .wrap { grid-template-columns:1fr; }
+    #map { height:58vh; min-height:340px; }
+    .side { height:auto; min-height:0; max-height:none; }
+    .bar h1 { flex-basis:100%; }
+  }
+{% endblock %}
+{% block main %}
+  <div class="bar">
+    <h1>{% translate "Мапа подій" %}</h1>
+    <div class="chips" role="group" aria-label="{% translate "Період" %}">
+      <button type="button" data-period="week" aria-pressed="false">{% translate "7 днів" %}</button>
+      <button type="button" data-period="month" aria-pressed="true">{% translate "30 днів" %}</button>
+      <button type="button" data-period="quarter" aria-pressed="false">{% translate "3 місяці" %}</button>
+    </div>
+    {% if types %}<select id="type" aria-label="{% translate "Категорія" %}">
+      <option value="">{% translate "Усі категорії" %}</option>
+      {% for t in types %}<option value="{{ t.code }}">{{ t.name }}</option>{% endfor %}
+    </select>{% endif %}
+  </div>
+  <div class="wrap">
+    <div id="map" role="region" aria-label="{% translate "Мапа подій" %}"></div>
+    <aside class="side" aria-live="polite">
+      <div class="side-head"><h2 id="side-title">{% translate "Міста" %}</h2><small id="side-count"></small></div>
+      <div class="side-body" id="side-body"><p>{% translate "Завантаження…" %}</p></div>
+    </aside>
+  </div>
+  <noscript><p class="empty">{% translate "Для роботи мапи потрібен JavaScript." %}</p></noscript>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/leaflet-1.9.4/leaflet.js' %}"></script>
+<script id="i18n" type="application/json">{
+  "lang": "{{ lang }}", "lp": "{{ lp }}",
+  "cities": "{% translate "Міста" %}", "loading": "{% translate "Завантаження…" %}",
+  "none": "{% translate "За цей період подій на мапі поки немає." %}",
+  "error": "{% translate "Не вдалося завантажити мапу." %}", "retry": "{% translate "Спробувати ще раз" %}",
+  "back": "{% translate "Усі міста" %}", "allInCity": "{% translate "Усі події міста в календарі" %}",
+  "online": "{% translate "Онлайн-події" %}", "noPin": "{% translate "немає на мапі" %}",
+  "event1": "{% translate "подія" %}", "event2": "{% translate "події" %}", "event5": "{% translate "подій" %}"
+}</script>
+<script>
+(function () {
+  const T = JSON.parse(document.getElementById('i18n').textContent);
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls;
+                                   if (text != null) e.textContent = text; return e; };
+  const plural = n => {
+    if (T.lang === 'en') return n === 1 ? T.event1 : T.event5;
+    const few = [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100);
+    if (T.lang === 'pl') return n === 1 ? T.event1 : few ? T.event2 : T.event5;
+    return (n % 10 === 1 && n % 100 !== 11) ? T.event1 : few ? T.event2 : T.event5;
+  };
+  const count = n => n + ' ' + plural(n);
+  const chips = [...document.querySelectorAll('.chips button')], typeSel = $('type');
+  const title = $('side-title'), counter = $('side-count'), body = $('side-body');
+
+  // filters live in the URL so a link to the map keeps them
+  const url = new URLSearchParams(location.search);
+  let period = ['week', 'month', 'quarter'].includes(url.get('period')) ? url.get('period') : 'month';
+  if (typeSel && url.get('type')) typeSel.value = url.get('type');
+  let data = null, picked = null, seq = 0;
+  const pins = new Map();
+
+  const UKRAINE = [[44.2, 22.0], [52.5, 40.3]];
+  const map = L.map('map', { minZoom: 4, maxZoom: 13, zoomControl: false, attributionControl: true });
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  // OpenStreetMap asks for a Referer; Django's default policy would not send one to another host
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  map.fitBounds(UKRAINE);
+  const layer = L.layerGroup().addTo(map);
+
+  function params() {
+    const p = new URLSearchParams();
+    if (period !== 'month') p.set('period', period);
+    if (typeSel && typeSel.value) p.set('type', typeSel.value);
+    return p;
+  }
+  function syncUi() {
+    chips.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.period === period)));
+    const qs = params().toString();
+    history.replaceState(null, '', T.lp + '/map/' + (qs ? '?' + qs : ''));
+    document.querySelectorAll('.langs a').forEach(a => { const u = new URL(a.href); u.search = qs; a.href = u; });
+  }
+
+  function showCities() {
+    picked = null;
+    pins.forEach(p => p.classList.remove('on'));
+    title.textContent = T.cities; counter.textContent = data.total ? count(data.total) : '';
+    body.innerHTML = '';
+    if (!data.cities.length && !data.online) { body.append(el('p', null, T.none)); return; }
+    data.cities.forEach(c => {
+      const b = el('button', 'row' + (c.lat == null ? ' off' : '')); b.type = 'button';
+      b.append(el('span', null, c.name), el('small', null, (c.lat == null ? T.noPin + ' · ' : '') + count(c.n)));
+      b.addEventListener('click', () => showCity(c, true));
+      body.append(b);
+    });
+    if (data.online) {
+      const a = el('a', 'row'); a.href = data.online_url;
+      a.append(el('span', null, T.online), el('small', null, count(data.online)));
+      body.append(a);
+    }
+  }
+
+  function showCity(c, move) {
+    picked = c.id;
+    pins.forEach((p, id) => p.classList.toggle('on', id === c.id));
+    title.textContent = ''; counter.textContent = count(c.n);
+    const back = el('button', 'back', '← ' + T.back); back.type = 'button';
+    back.addEventListener('click', () => { showCities(); fit(); });
+    title.append(back, el('span', null, ' · ' + c.name));
+    body.innerHTML = '';
+    c.events.forEach(e => {
+      const a = el('a', 'ev'); a.href = e.url;
+      a.append(el('b', null, e.title), el('small', null, [e.date, e.venue, e.type].filter(Boolean).join(' · ')));
+      body.append(a);
+    });
+    const all = el('a', 'all-link', T.allInCity + (c.n > c.events.length ? ' (' + c.n + ')' : '')); all.href = c.url;
+    body.append(all);
+    body.scrollTop = 0;
+    if (move && c.lat != null) map.flyTo([c.lat, c.lon], Math.max(map.getZoom(), 8), { duration: .6 });
+  }
+
+  function fit() {
+    const pts = data.cities.filter(c => c.lat != null).map(c => [c.lat, c.lon]);
+    const side = map.getSize().x < 500 ? 34 : 70;      // room for the bubbles, which sit above their city
+    if (pts.length > 1) map.fitBounds(pts, { paddingTopLeft: [side, 64], paddingBottomRight: [side, 16], maxZoom: 9 });
+    else if (pts.length === 1) map.setView(pts[0], 7);
+    else map.fitBounds(UKRAINE);
+  }
+
+  function draw() {
+    layer.clearLayers(); pins.clear();
+    data.cities.filter(c => c.lat != null).forEach(c => {
+      const pin = el('div', 'pin'); const sub = el('small');
+      sub.append(el('b', null, String(c.n)), ' ' + plural(c.n));
+      pin.append(c.name, sub);
+      pins.set(c.id, pin);
+      L.marker([c.lat, c.lon], {
+        icon: L.divIcon({ className: 'pin-wrap', html: pin, iconSize: [0, 0] }),
+        title: c.name + ' — ' + count(c.n), alt: c.name + ' — ' + count(c.n), keyboard: true,
+        riseOnHover: true, zIndexOffset: c.n * 1000
+      }).on('click', () => showCity(c, false))
+        .on('keypress', ev => { if (ev.originalEvent.key === 'Enter') showCity(c, false); })
+        .addTo(layer);
+    });
+  }
+
+  function load() {
+    const my = ++seq, p = params(); p.set('period', period); p.set('lang', T.lang);
+    syncUi();
+    body.innerHTML = ''; body.append(el('p', null, T.loading)); counter.textContent = '';
+    fetch('/api/v1/map?' + p).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+      if (my !== seq) return;
+      data = d; draw();
+      const again = picked && d.cities.find(c => c.id === picked);
+      if (again) showCity(again, false); else { showCities(); fit(); }
+    }).catch(() => {
+      if (my !== seq) return;
+      layer.clearLayers(); pins.clear(); title.textContent = T.cities; counter.textContent = '';
+      body.innerHTML = ''; body.append(el('p', null, T.error));
+      const b = el('button', 'retry', T.retry); b.type = 'button'; b.addEventListener('click', load); body.append(b);
+    });
+  }
+
+  chips.forEach(b => b.addEventListener('click', () => { period = b.dataset.period; load(); }));
+  if (typeSel) typeSel.addEventListener('change', load);
+  load();
+})();
+</script>
+{% endblock %}

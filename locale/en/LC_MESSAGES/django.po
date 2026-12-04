@@ -768,3 +768,48 @@ msgstr "Confirm your subscription (the link is valid for 7 days):"
 
 msgid "Якщо це були не ви — просто проігноруйте лист."
 msgstr "If this wasn't you, just ignore this email."
+
+msgid "Мапа"
+msgstr "Map"
+
+msgid "Календар"
+msgstr "Calendar"
+
+msgid "Мапа подій"
+msgstr "Events map"
+
+msgid "Події на мапі України: оберіть місто, щоб побачити найближчі події."
+msgstr "Events on the map of Ukraine: pick a city to see what is coming up."
+
+msgid "Період"
+msgstr "Period"
+
+msgid "7 днів"
+msgstr "7 days"
+
+msgid "30 днів"
+msgstr "30 days"
+
+msgid "3 місяці"
+msgstr "3 months"
+
+msgid "Для роботи мапи потрібен JavaScript."
+msgstr "The map needs JavaScript."
+
+msgid "За цей період подій на мапі поки немає."
+msgstr "No events on the map for this period yet."
+
+msgid "Не вдалося завантажити мапу."
+msgstr "Could not load the map."
+
+msgid "Спробувати ще раз"
+msgstr "Try again"
+
+msgid "Усі події міста в календарі"
+msgstr "All events in this city in the calendar"
+
+msgid "Онлайн-події"
+msgstr "Online events"
+
+msgid "немає на мапі"
+msgstr "not on the map"

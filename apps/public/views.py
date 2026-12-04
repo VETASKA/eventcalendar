@@ -257,6 +257,58 @@ def events_api(request):
     return JsonResponse({"events": items})
 
 
+MAP_PERIODS = {"week": 7, "month": 30, "quarter": 90}
+MAP_EVENTS_PER_CITY = 40
+
+
+@require_GET
+def map_page(request):
+    types = facets(request.site)["types"]
+    return render(request, "public/map.html", {"site": request.site, "types": types})
+
+
+@require_GET
+def map_api(request):
+    """GET /api/v1/map?period=week|month|quarter&type=&format=&q= — upcoming published events grouped by city.
+
+    A city without coordinates comes with lat / lon = null: the page lists it but cannot draw it."""
+    period = request.GET.get("period")
+    days = MAP_PERIODS.get(period, MAP_PERIODS["month"])
+    today = date.today()
+    f = {**_filters(request), "cities": []}
+    occs = (_apply(Occurrence.objects.filter(_published(request.site), end_date__gte=today,
+                                             start_date__lt=today + timedelta(days=days)), f)
+            .exclude(status__in=["cancelled", "postponed"])
+            .distinct()
+            .select_related("event", "event__event_type", "city")
+            .order_by("start_date", "starts_at", "id")[:5000])
+    code = lang()
+    cities, seen, online = {}, set(), set()
+    for o in occs:
+        e = o.event
+        if not o.city_id:
+            if e.format == "online":
+                online.add(e.pk)
+            continue
+        if (o.city_id, e.pk) in seen:        # several sessions in one city: the nearest one represents the event
+            continue
+        seen.add((o.city_id, e.pk))
+        c = cities.setdefault(o.city_id, {"id": o.city_id, "name": o.city.label(code), "lat": o.city.lat,
+                                          "lon": o.city.lon, "n": 0, "events": [],
+                                          "url": lurl("/") + f"?city={o.city_id}"})
+        c["n"] += 1
+        if len(c["events"]) < MAP_EVENTS_PER_CITY:
+            c["events"].append({
+                "title": e.title, "url": event_path(e),
+                "date": nice_date(o.start_date) if o.start_date == o.end_date
+                else f"{nice_date(o.start_date)} — {nice_date(o.end_date)}",
+                "venue": o.venue, "type": name_in(e.event_type.names) if e.event_type_id else ""})
+    out = sorted(cities.values(), key=lambda c: (-c["n"], c["name"]))
+    return JsonResponse({"period": period if period in MAP_PERIODS else "month", "cities": out,
+                         "online": len(online), "online_url": lurl("/") + "?format=online",
+                         "total": len({e for _, e in seen} | online)})
+
+
 # ── robots / sitemap ─────────────────────────────────────────────────────────
 
 @require_GET
@@ -284,7 +336,7 @@ def sitemap_xml(request):
         mod = f"<lastmod>{lastmod.date().isoformat()}</lastmod>" if lastmod else ""
         return "".join(f"<url><loc>{escape(base + lurl(path, c))}</loc>{mod}{alts}</url>" for c in langs)
 
-    parts = [entry("/")] + [entry(f"/events/{e.pk}-{e.slug}/", e.updated_at) for e in evs.iterator()]
+    parts = [entry("/"), entry("/map/")] + [entry(f"/events/{e.pk}-{e.slug}/", e.updated_at) for e in evs.iterator()]
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
            + "".join(parts) + "</urlset>")

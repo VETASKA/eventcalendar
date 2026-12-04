@@ -21,6 +21,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/events", public.events_api),
     path("api/v1/search", public.search_api),
+    path("api/v1/map", public.map_api),
     path("telegram/webhook/<str:secret>/", subs.telegram_webhook),
 ]
 
@@ -51,6 +52,7 @@ urlpatterns += i18n_patterns(
         name="password_reset_confirm"),
     path("cabinet/password/done/", auth.PasswordResetCompleteView.as_view(
         template_name="public/password_reset_complete.html"), name="password_reset_complete"),
+    path("map/", public.map_page, name="map"),
     path("", public.calendar_page, name="home"),
     prefix_default_language=False,
 )

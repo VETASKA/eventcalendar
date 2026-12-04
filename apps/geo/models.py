@@ -55,6 +55,8 @@ class City(models.Model):
     dataset_version = models.CharField("версия справочника", max_length=40, blank=True)
     importance = models.PositiveSmallIntegerField("вес", default=0,
                                                   help_text="Чем выше, тем раньше в поиске и при одинаковых названиях")
+    lat = models.FloatField("широта", null=True, blank=True, help_text="Для карты событий, напр. 50.4501")
+    lon = models.FloatField("долгота", null=True, blank=True, help_text="Для карты событий, напр. 30.5234")
 
     class Meta:
         verbose_name = "город"
